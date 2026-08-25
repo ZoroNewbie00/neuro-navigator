@@ -29,6 +29,20 @@ services:
       - timescale
     restart: unless-stopped
 
+  web:
+    build:
+      context: ./apps/web
+      args:
+        - VITE_API_URL=http://localhost:8080
+        - VITE_WS_URL=ws://localhost:8080
+        - VITE_MAPBOX_TOKEN=${MAPBOX_TOKEN}
+        - VITE_VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+
   notification:
     build: ./services/notification
     environment:
