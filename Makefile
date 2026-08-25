@@ -6,6 +6,7 @@ up:
 	@echo "waiting for services..."
 	@sleep 8
 	@echo ""
+	@echo "  Frontend   → http://localhost:3000"
 	@echo "  API        → http://localhost:8080"
 	@echo "  ML service → http://localhost:8001"
 	@echo "  Neo4j UI   → http://localhost:7474  (neo4j / password)"
@@ -28,12 +29,15 @@ seed:
 	curl -s -X POST http://localhost:8001/embeddings/sync | python3 -m json.tool
 
 # demo: submit a fake report to trigger the live pipeline
+# LOC must be a real Mongo ObjectId (24 hex chars); list them with:
+#   curl "localhost:8080/api/locations?lat=19.076&lng=72.877"
 demo-report:
 	@echo "submitting a demo report..."
+	@test -n "$(LOC)" || { echo "usage: make demo-report LOC=<objectid>"; exit 1; }
 	curl -s -X POST http://localhost:8080/api/reports \
 	  -H "Content-Type: application/json" \
 	  -H "Authorization: Bearer demo" \
-	  -d '{"location_id":"00000000-0000-0000-0000-000000000001","sound_level":"quiet","lighting_type":"natural","crowd_level":"spaced","fragrance_level":"none"}' \
+	  -d '{"location_id":"$(LOC)","sound_level":"quiet","lighting_type":"natural","crowd_level":"spaced","fragrance_level":"none"}' \
 	  | python3 -m json.tool
 
 # drop and recreate databases (dev only)
