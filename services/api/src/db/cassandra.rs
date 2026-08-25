@@ -16,7 +16,7 @@ impl CassandraDb {
 
     pub async fn get_recent_reports(
         &self,
-        location_id: Uuid,
+        location_id: &str,
         hours_back: i64,
     ) -> anyhow::Result<Vec<serde_json::Value>> {
         let now = Utc::now();
@@ -33,6 +33,9 @@ impl CassandraDb {
         let rows = result
             .rows_typed_or_empty::<(Uuid, String, String, String, String, i32, String, i64, i32)>()
             .filter_map(|r| r.ok())
+            .filter(|(_, _, _, _, _, _, _, ts, _)| {
+                (now.timestamp_millis() - ts) / 60_000 < hours_back * 60
+            })
             .map(|(rid, sound, light, crowd, frag, score, notes, ts, confirms)| {
                 let mins_ago = (now.timestamp_millis() - ts) / 60_000;
                 let time_ago = if mins_ago < 60 {
@@ -52,17 +55,6 @@ impl CassandraDb {
                     "reported_at": time_ago,
                     "confirmations": confirms
                 })
-            })
-            .filter(|r| {
-                // only return reports within hours_back window
-                let ts = r["reported_at"].as_str().map(|s| {
-                    s.trim_end_matches(" ago")
-                        .trim_end_matches('h')
-                        .trim_end_matches('m')
-                        .parse::<i64>()
-                        .unwrap_or(999)
-                }).unwrap_or(999);
-                ts < hours_back * 60 // convert hours to minutes
             })
             .collect();
 

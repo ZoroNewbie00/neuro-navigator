@@ -31,7 +31,7 @@ pub async fn create_report(
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     if let Err(e) = state.cassandra.query(cql, (
-        body.location_id,
+        &body.location_id,
         now.date_naive().to_string(),
         now.timestamp_millis(),
         report_id,
@@ -47,30 +47,30 @@ pub async fn create_report(
         return HttpResponse::InternalServerError().finish();
     }
 
-    // update mongo live_scores
-    let loc_oid = match mongodb::bson::oid::ObjectId::parse_str(body.location_id.to_string()) {
-        Ok(o) => o,
+    // update mongo live_scores and resolve the name for the kafka event
+    let location_name = match mongodb::bson::oid::ObjectId::parse_str(&body.location_id) {
+        Ok(oid) => {
+            let _ = state.mongo
+                .database("neuronavigator")
+                .collection::<mongodb::bson::Document>("locations")
+                .update_one(
+                    doc! { "_id": oid },
+                    doc! {
+                        "$set": {
+                            "live_scores.overall": score,
+                            "live_scores.last_updated": now.to_rfc3339()
+                        }
+                    },
+                    None,
+                )
+                .await;
+            get_location_name(&state, &oid).await
+        }
         Err(_) => {
-            // location_id might be UUID not ObjectId — skip mongo update
             tracing::warn!("location_id {} is not a valid ObjectId", body.location_id);
-            mongodb::bson::oid::ObjectId::new()
+            "Unknown Location".to_string()
         }
     };
-
-    let _ = state.mongo
-        .database("neuronavigator")
-        .collection::<mongodb::bson::Document>("locations")
-        .update_one(
-            doc! { "_id": loc_oid },
-            doc! {
-                "$set": {
-                    "live_scores.overall": score,
-                    "live_scores.last_updated": now.to_rfc3339()
-                }
-            },
-            None,
-        )
-        .await;
 
     // neo4j edge
     let neo_query = neo4rs::query(
@@ -81,7 +81,7 @@ pub async fn create_report(
          CREATE (u)-[:REPORTED {score: $score, at: $now}]->(l)"
     )
     .param("uid", auth.user_id.to_string())
-    .param("lid", body.location_id.to_string())
+    .param("lid", body.location_id.clone())
     .param("now", now.to_rfc3339())
     .param("score", score);
 
@@ -90,10 +90,9 @@ pub async fn create_report(
     }
 
     // publish to kafka — notification pipeline picks this up
-    let location_name = get_location_name(&state, &loc_oid).await;
     let event = SensoryReportEvent {
         report_id,
-        location_id: body.location_id,
+        location_id: body.location_id.clone(),
         user_id: auth.user_id,
         location_name,
         sensory_score: score,
@@ -104,7 +103,7 @@ pub async fn create_report(
 
     state.publish(
         "sensory.reports.new",
-        &body.location_id.to_string(),
+        &body.location_id,
         &serde_json::to_string(&event).unwrap(),
     ).await;
 
@@ -155,7 +154,7 @@ pub async fn confirm_report(
 
 #[get("/reports/{location_id}")]
 pub async fn get_reports_for_location(
-    path: web::Path<Uuid>,
+    path: web::Path<String>,
     state: web::Data<AppState>,
 ) -> HttpResponse {
     let location_id = path.into_inner();
@@ -168,7 +167,7 @@ pub async fn get_reports_for_location(
                WHERE location_id = ? AND report_date = ? \
                LIMIT 20";
 
-    match state.cassandra.query(cql, (location_id, today)).await {
+    match state.cassandra.query(cql, (location_id.as_str(), today)).await {
         Ok(result) => {
             let rows: Vec<serde_json::Value> = result.rows_typed_or_empty::<(
                 Uuid, Uuid, String, String, String, String, i32, String, i64, i32

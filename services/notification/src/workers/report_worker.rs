@@ -11,7 +11,7 @@ use crate::whatsapp;
 #[derive(serde::Deserialize, serde::Serialize, Debug, Clone)]
 struct SensoryReportEvent {
     report_id: uuid::Uuid,
-    location_id: uuid::Uuid,
+    location_id: String,
     user_id: uuid::Uuid,
     location_name: String,
     sensory_score: i32,

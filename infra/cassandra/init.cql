@@ -4,7 +4,7 @@ CREATE KEYSPACE IF NOT EXISTS neuronavigator
 USE neuronavigator;
 
 CREATE TABLE IF NOT EXISTS sensory_reports (
-  location_id   UUID,
+  location_id   TEXT,
   report_date   DATE,
   reported_at   TIMESTAMP,
   report_id     UUID,

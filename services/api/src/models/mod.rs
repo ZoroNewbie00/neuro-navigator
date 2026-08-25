@@ -5,7 +5,7 @@ use uuid::Uuid;
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct SensoryReport {
     pub report_id: Uuid,
-    pub location_id: Uuid,
+    pub location_id: String,
     pub user_id: Uuid,
     pub sound_level: String,
     pub lighting_type: String,
@@ -20,7 +20,7 @@ pub struct SensoryReport {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct NewReportRequest {
-    pub location_id: Uuid,
+    pub location_id: String,
     pub sound_level: String,
     pub lighting_type: String,
     pub crowd_level: String,
@@ -110,7 +110,7 @@ pub struct LocationPing {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct SensoryReportEvent {
     pub report_id: Uuid,
-    pub location_id: Uuid,
+    pub location_id: String,
     pub user_id: Uuid,
     pub location_name: String,
     pub sensory_score: i32,

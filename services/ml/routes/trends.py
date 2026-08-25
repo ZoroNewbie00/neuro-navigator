@@ -5,6 +5,7 @@ import pandas as pd
 from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from cassandra.cluster import Cluster
+from cassandra.query import ValueSequence
 from datetime import datetime, timedelta
 
 router = APIRouter()
@@ -13,7 +14,7 @@ MODELS_DIR = Path("/tmp/neuro_models")
 MODELS_DIR.mkdir(exist_ok=True)
 
 DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-SCORE_LABELS = {(0, 25): "Very Calm", (26, 45): "Calm", (46, 65): "Moderate", (66, 100): "Busy"}
+SCORE_LABELS = [(25, "Very Calm"), (45, "Calm"), (65, "Moderate")]
 
 
 def get_cassandra():
@@ -23,21 +24,21 @@ def get_cassandra():
 
 
 def score_label(score: float) -> str:
-    for (lo, hi), label in SCORE_LABELS.items():
-        if lo <= score <= hi:
+    for upper, label in SCORE_LABELS:
+        if score <= upper:
             return label
-    return "Unknown"
+    return "Busy"
 
 
-def train_model(location_id: str) -> dict | None:
+def train_model(location_id: str):
     session = get_cassandra()
-    cutoff = (datetime.utcnow() - timedelta(days=90)).strftime("%Y-%m-%d")
+    today = datetime.utcnow().date()
+    dates = [today - timedelta(days=i) for i in range(90)]
 
     rows = session.execute(
         """SELECT sensory_score, reported_at FROM sensory_reports
-           WHERE location_id = %s AND report_date >= %s
-           ALLOW FILTERING""",
-        (location_id, cutoff)
+           WHERE location_id = %s AND report_date IN %s""",
+        (location_id, ValueSequence(dates))
     )
 
     records = [{"score": r.sensory_score, "ts": r.reported_at} for r in rows]
