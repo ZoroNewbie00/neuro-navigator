@@ -1,0 +1,119 @@
+# Enforce STRICT mTLS across entire namespace — zero-trust internal networking
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: neuro-navigator
+spec:
+  mtls:
+    mode: STRICT   # any plaintext pod-to-pod traffic is rejected
+---
+# Circuit breaker for ML service
+# If it responds slowly, eject the pod before it cascades
+apiVersion: networking.istio.io/v1alpha3
+kind: DestinationRule
+metadata:
+  name: ml-service-circuit-breaker
+  namespace: neuro-navigator
+spec:
+  host: ml-service
+  trafficPolicy:
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+    connectionPool:
+      http:
+        http2MaxRequests: 500
+        pendingRequests: 50
+---
+# Circuit breaker for notification service
+apiVersion: networking.istio.io/v1alpha3
+kind: DestinationRule
+metadata:
+  name: notification-circuit-breaker
+  namespace: neuro-navigator
+spec:
+  host: notification
+  trafficPolicy:
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 5s
+      baseEjectionTime: 15s
+      maxEjectionPercent: 100  # all pods can be ejected — panic alerts must not fail silently
+---
+# Distributed tracing — 100% sample rate for hackathon demo, 10% for prod
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: tracing
+  namespace: neuro-navigator
+spec:
+  tracing:
+    - providers:
+        - name: jaeger
+      randomSamplingPercentage: 100.0  # set to 10.0 in production
+---
+# Retry policy for WhatsApp notification calls going out
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: notification-vs
+  namespace: neuro-navigator
+spec:
+  hosts:
+    - notification
+  http:
+    - retries:
+        attempts: 3
+        perTryTimeout: 8s
+        retryOn: "5xx,reset,connect-failure,retriable-4xx"
+      timeout: 30s
+---
+# Jaeger deployment for trace collection
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jaeger
+  namespace: neuro-navigator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jaeger
+  template:
+    metadata:
+      labels:
+        app: jaeger
+    spec:
+      containers:
+        - name: jaeger
+          image: jaegertracing/all-in-one:1.54
+          ports:
+            - containerPort: 16686  # UI
+            - containerPort: 14268  # collector
+          env:
+            - name: COLLECTOR_OTLP_ENABLED
+              value: "true"
+          resources:
+            requests:
+              memory: "256Mi"
+            limits:
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jaeger
+  namespace: neuro-navigator
+spec:
+  selector:
+    app: jaeger
+  ports:
+    - name: ui
+      port: 16686
+      targetPort: 16686
+    - name: collector
+      port: 14268
+      targetPort: 14268

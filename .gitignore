@@ -1,0 +1,11 @@
+node_modules/
+target/
+.svelte-kit/
+build/
+dist/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+apps/web/.env

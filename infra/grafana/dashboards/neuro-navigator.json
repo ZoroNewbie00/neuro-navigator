@@ -1,0 +1,97 @@
+{
+  "title": "Neuro Navigator — Live",
+  "uid": "neuro-main",
+  "schemaVersion": 38,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Reports submitted (last 1h)",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "increase(neuro_reports_submitted_total[1h])",
+        "legendFormat": "reports"
+      }],
+      "options": { "colorMode": "background", "graphMode": "area" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" } } }
+    },
+    {
+      "id": 2,
+      "title": "Panic alerts (last 1h)",
+      "type": "stat",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "increase(neuro_panic_alerts_total[1h])",
+        "legendFormat": "alerts"
+      }],
+      "options": { "colorMode": "background" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" },
+        "thresholds": { "steps": [
+          { "value": 0, "color": "green" },
+          { "value": 1, "color": "red" }
+        ]}
+      }}
+    },
+    {
+      "id": 3,
+      "title": "Chat requests (last 1h)",
+      "type": "stat",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "increase(neuro_chat_requests_total[1h])",
+        "legendFormat": "chats"
+      }]
+    },
+    {
+      "id": 4,
+      "title": "API response latency — p50 / p95 / p99",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, rate(neuro_api_response_seconds_bucket[2m]))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, rate(neuro_api_response_seconds_bucket[2m]))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, rate(neuro_api_response_seconds_bucket[2m]))",
+          "legendFormat": "p99"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "custom": { "lineWidth": 2 } } }
+    },
+    {
+      "id": 5,
+      "title": "Kafka consumer lag",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 6 },
+      "targets": [{
+        "expr": "kafka_consumer_group_lag",
+        "legendFormat": "{{topic}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short" } },
+      "alert": {
+        "name": "Kafka lag too high",
+        "conditions": [{
+          "evaluator": { "params": [5000], "type": "gt" },
+          "query": { "params": ["A", "5m", "now"] }
+        }]
+      }
+    },
+    {
+      "id": 6,
+      "title": "Reports submitted — rate/min",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 18, "w": 8, "h": 6 },
+      "targets": [{
+        "expr": "rate(neuro_reports_submitted_total[1m]) * 60",
+        "legendFormat": "reports/min"
+      }]
+    }
+  ]
+}
