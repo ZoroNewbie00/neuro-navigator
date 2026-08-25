@@ -14,7 +14,8 @@ MODELS_DIR = Path("/tmp/neuro_models")
 MODELS_DIR.mkdir(exist_ok=True)
 
 DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-SCORE_LABELS = [(25, "Very Calm"), (45, "Calm"), (65, "Moderate")]
+# mirrors score_to_label() in services/api/src/models/mod.rs
+SCORE_LABELS = [(25, "Very Calm"), (45, "Calm"), (65, "Moderate"), (80, "Busy")]
 
 
 def get_cassandra():
@@ -27,7 +28,7 @@ def score_label(score: float) -> str:
     for upper, label in SCORE_LABELS:
         if score <= upper:
             return label
-    return "Busy"
+    return "Overwhelming"
 
 
 def train_model(location_id: str):
