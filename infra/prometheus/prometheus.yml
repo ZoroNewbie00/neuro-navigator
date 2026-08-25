@@ -5,13 +5,15 @@ global:
 scrape_configs:
   - job_name: "neuro-api"
     static_configs:
-      - targets: ["api:9090"]
+      - targets: ["api:8080"]
     metrics_path: /metrics
 
-  - job_name: "neuro-notification"
-    static_configs:
-      - targets: ["notification:9091"]
-    metrics_path: /metrics
+  # The notification service is a pure Kafka consumer with no HTTP listener,
+  # so there is nothing to scrape yet. Re-enable once it exposes /metrics.
+  # - job_name: "neuro-notification"
+  #   static_configs:
+  #     - targets: ["notification:9091"]
+  #   metrics_path: /metrics
 
   - job_name: "kafka"
     static_configs:
