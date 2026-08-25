@@ -17,6 +17,8 @@ async fn main() -> anyhow::Result<()> {
         .with_env_filter(EnvFilter::from_default_env())
         .init();
 
+    metrics::register_all();
+
     let cfg = config::Config::from_env()?;
     let state = db::AppState::init(&cfg).await?;
 
