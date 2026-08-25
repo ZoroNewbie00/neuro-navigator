@@ -8,16 +8,19 @@
 
 	const dispatch = createEventDispatcher();
 
+	type Tab = 'info' | 'report' | 'trends';
+
 	let location: any = null;
 	let reports: any[] = [];
-	let tab: 'info' | 'report' | 'trends' = 'info';
+	let tab: Tab = 'info';
+	const tabs: [Tab, string][] = [['info','Info'], ['report','Report'], ['trends','Trends']];
 	let loading = true;
 
 	onMount(async () => {
 		try {
 			[location, reports] = await Promise.all([
-				apiFetch(`/locations/${locationId}`),
-				apiFetch(`/reports/${locationId}`),
+				apiFetch<any>(`/locations/${locationId}`),
+				apiFetch<any[]>(`/reports/${locationId}`),
 			]);
 
 			// fetch AI briefing if no reports yet cached one
@@ -78,7 +81,7 @@
 
 			<!-- tabs -->
 			<div class="tabs" role="tablist">
-				{#each [['info','Info'], ['report','Report'], ['trends','Trends']] as [id, label]}
+				{#each tabs as [id, label]}
 					<button
 						class="tab"
 						class:active={tab === id}

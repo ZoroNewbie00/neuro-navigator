@@ -6,10 +6,7 @@
 
 	const dispatch = createEventDispatcher();
 
-	let sound = '';
-	let lighting = '';
-	let crowd = '';
-	let fragrance = 'none';
+	let values: Record<string, string> = { sound: '', lighting: '', crowd: '', fragrance: 'none' };
 	let notes = '';
 	let submitting = false;
 	let done = false;
@@ -21,10 +18,17 @@
 		fragrance: ['none','mild','moderate','strong'],
 	};
 
+	const fields: [string, string, string[]][] = [
+		['Sound',     'sound',     opts.sound],
+		['Lighting',  'lighting',  opts.lighting],
+		['Crowd',     'crowd',     opts.crowd],
+		['Fragrance', 'fragrance', opts.fragrance],
+	];
+
 	function fmt(v: string) { return v.replace(/_/g, ' '); }
 
 	async function submit() {
-		if (!sound || !lighting || !crowd) return;
+		if (!values.sound || !values.lighting || !values.crowd) return;
 		submitting = true;
 
 		try {
@@ -32,10 +36,10 @@
 				method: 'POST',
 				body: JSON.stringify({
 					location_id: locationId,
-					sound_level: sound,
-					lighting_type: lighting,
-					crowd_level: crowd,
-					fragrance_level: fragrance,
+					sound_level: values.sound,
+					lighting_type: values.lighting,
+					crowd_level: values.crowd,
+					fragrance_level: values.fragrance,
 					notes: notes.trim() || null,
 				}),
 			});
@@ -58,22 +62,17 @@
 	<form on:submit|preventDefault={submit} novalidate>
 		<p class="form-intro">How is it right now? Your report helps others plan their visit.</p>
 
-		{#each [
-			['Sound',     'sound',     opts.sound],
-			['Lighting',  'lighting',  opts.lighting],
-			['Crowd',     'crowd',     opts.crowd],
-			['Fragrance', 'fragrance', opts.fragrance],
-		] as [label, field, options]}
+		{#each fields as [label, field, options]}
 			<fieldset>
 				<legend>{label}</legend>
 				<div class="option-group">
 					{#each options as val}
-						<label class="option" class:selected={eval(field) === val}>
+						<label class="option" class:selected={values[field] === val}>
 							<input
 								type="radio"
 								name={field}
 								value={val}
-								bind:group={eval(field)}
+								bind:group={values[field]}
 								class="sr-only"
 							/>
 							{fmt(val)}
@@ -97,7 +96,7 @@
 		<button
 			type="submit"
 			class="submit-btn"
-			disabled={!sound || !lighting || !crowd || submitting}
+			disabled={!values.sound || !values.lighting || !values.crowd || submitting}
 		>
 			{submitting ? 'Submitting…' : 'Submit report'}
 		</button>

@@ -1,4 +1,4 @@
-import { writable } from 'svelte/store';
+import { writable, derived } from 'svelte/store';
 import { apiFetch } from '$lib/api/client';
 
 export interface ChatMessage {
@@ -74,7 +74,17 @@ function createChatStore() {
 		}
 	}
 
-	return { messages, loading, highlightIds, send };
+	// Combined snapshot so components can auto-subscribe with $chatStore.
+	const { subscribe } = derived(
+		[messages, loading, highlightIds],
+		([$messages, $loading, $highlightIds]) => ({
+			messages: $messages,
+			loading: $loading,
+			highlightIds: $highlightIds,
+		}),
+	);
+
+	return { subscribe, messages, loading, highlightIds, send };
 }
 
 export const chatStore = createChatStore();

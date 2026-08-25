@@ -66,7 +66,7 @@
 					{#if msg.locationIds?.length}
 						<button
 							class="map-link"
-							on:click={() => viewOnMap(msg.locationIds!)}
+							on:click={() => viewOnMap(msg.locationIds ?? [])}
 						>View on map →</button>
 					{/if}
 				</div>

@@ -36,7 +36,6 @@
 
 <article
 	class="card"
-	role="article"
 	aria-label="{location.name} — sensory score {location.current_score} out of 100"
 >
 	<!-- score bar across the top — width represents intensity -->
