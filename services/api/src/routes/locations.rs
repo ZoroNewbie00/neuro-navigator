@@ -19,7 +19,7 @@ pub struct NearbyQuery {
     pub category: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 struct LocationResponse {
     id: String,
     name: String,
@@ -35,7 +35,7 @@ struct LocationResponse {
     ai_briefing: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 struct SensoryTag {
     icon: String,
     label: String,

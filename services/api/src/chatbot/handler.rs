@@ -53,14 +53,13 @@ pub async fn agentic_loop(
         let candidate = &response["candidates"][0]["content"];
         let parts = candidate["parts"].as_array().cloned().unwrap_or_default();
 
-        let finish_reason = response["candidates"][0]["finishReason"]
-            .as_str()
-            .unwrap_or("STOP");
-
         // check if any part is a function call
         let has_function_calls = parts.iter().any(|p| p["functionCall"].is_object());
 
-        if !has_function_calls || finish_reason == "STOP" {
+        // Gemini reports finishReason STOP on tool-call turns as well, so it
+        // must not gate this branch — including it made the tool execution
+        // below unreachable and the agent never touched the database.
+        if !has_function_calls {
             // extract final text
             let text = parts.iter()
                 .filter_map(|p| p["text"].as_str())
@@ -276,7 +275,7 @@ async fn execute_tool(
             let to   = args["to_place"].as_str().unwrap_or("");
 
             let url = format!(
-                "{}/routes/quiet?from={}&to={}",
+                "{}/routes/quiet?from_place={}&to_place={}",
                 state.config.ml_service_url,
                 urlencoding::encode(from),
                 urlencoding::encode(to)

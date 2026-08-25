@@ -111,7 +111,16 @@ pub async fn create_report(
 
     // invalidate location cache in redis
     let mut redis = state.redis.clone();
-    let _: redis::RedisResult<()> = redis.del(format!("locs:*")).await;
+    // DEL takes literal keys, not patterns, so resolve the pattern first.
+    // KEYS is acceptable here: the namespace is small and entries expire in 90s.
+    let stale: Vec<String> = redis::cmd("KEYS")
+        .arg("locs:*")
+        .query_async(&mut redis)
+        .await
+        .unwrap_or_default();
+    if !stale.is_empty() {
+        let _: redis::RedisResult<()> = redis.del(stale).await;
+    }
 
     HttpResponse::Created().json(serde_json::json!({
         "report_id": report_id,
