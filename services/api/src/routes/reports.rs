@@ -6,7 +6,7 @@ use redis::AsyncCommands;
 
 use crate::db::AppState;
 use crate::middleware::auth::AuthUser;
-use crate::models::{NewReportRequest, SensoryReport, SensoryReportEvent, compute_sensory_score};
+use crate::models::{NewReportRequest, SensoryReportEvent, compute_sensory_score};
 use crate::metrics::REPORTS_SUBMITTED;
 
 #[post("/reports")]
@@ -182,7 +182,7 @@ pub async fn get_reports_for_location(
                 Uuid, Uuid, String, String, String, String, i32, String, i64, i32
             )>()
             .filter_map(|r| r.ok())
-            .map(|(rid, uid, sound, light, crowd, frag, score, notes, ts, confirms)| {
+            .map(|(rid, _uid, sound, light, crowd, frag, score, notes, ts, confirms)| {
                 let reported = chrono::DateTime::from_timestamp_millis(ts)
                     .map(|t: chrono::DateTime<Utc>| t.to_rfc3339())
                     .unwrap_or_default();

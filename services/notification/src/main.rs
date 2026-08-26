@@ -58,7 +58,7 @@ async fn main() -> anyhow::Result<()> {
     let retry_producer = Arc::new(retry_producer);
 
     let (n1, r1, m1, h1) = (neo4j.clone(), redis.clone(), mongo.clone(), http.clone());
-    let (rp1) = (retry_producer.clone());
+    let rp1 = retry_producer.clone();
     let report_handle = tokio::spawn(async move {
         workers::report_worker::run(report_consumer, n1, r1, m1, h1, rp1).await;
     });

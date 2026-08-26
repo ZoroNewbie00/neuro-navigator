@@ -1,6 +1,6 @@
 use actix_web::HttpResponse;
 use lazy_static::lazy_static;
-use prometheus::{Counter, Histogram, HistogramOpts, IntGauge, Registry, TextEncoder};
+use prometheus::{Counter, Encoder, Histogram, HistogramOpts, IntGauge, Registry, TextEncoder};
 
 lazy_static! {
     pub static ref REGISTRY: Registry = Registry::new();

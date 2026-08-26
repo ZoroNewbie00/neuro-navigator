@@ -1,8 +1,6 @@
 use actix_web::{get, web, HttpRequest, HttpResponse};
-use redis::AsyncCommands;
 use tokio::sync::broadcast;
 use std::sync::Arc;
-use actix_ws::Message;
 
 pub struct Broadcaster {
     tx: broadcast::Sender<String>,

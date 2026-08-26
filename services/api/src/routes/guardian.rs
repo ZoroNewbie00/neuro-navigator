@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::db::AppState;
 use crate::middleware::auth::AuthUser;
-use crate::models::{LocationPing, PanicEvent, GuardianSettings};
+use crate::models::{LocationPing, PanicEvent};
 use crate::metrics::PANIC_ALERTS_FIRED;
 
 #[derive(Deserialize)]
@@ -200,20 +200,28 @@ pub async fn get_todays_route(
 ) -> HttpResponse {
     let user_id = path.into_inner();
 
-    let rows = sqlx::query!(
+    // Runtime-checked (not the query! macro): the api Docker build has no
+    // network access to a live Postgres and no .sqlx offline cache is
+    // checked in, so the compile-time-checked macro fails every build.
+    use sqlx::Row;
+    let rows = sqlx::query(
         "SELECT lat, lng, pinged_at FROM guardian_location_pings \
          WHERE user_id = $1 \
            AND pinged_at >= date_trunc('day', NOW()) \
          ORDER BY pinged_at ASC \
          LIMIT 500",
-        user_id
     )
+    .bind(user_id)
     .fetch_all(&state.pg)
     .await;
 
     match rows {
         Ok(r) => {
-            let points: Vec<[f64; 2]> = r.iter().map(|row| [row.lng, row.lat]).collect();
+            let points: Vec<[f64; 2]> = r.iter().map(|row| {
+                let lat: f64 = row.get("lat");
+                let lng: f64 = row.get("lng");
+                [lng, lat]
+            }).collect();
             HttpResponse::Ok().json(serde_json::json!({
                 "type": "LineString",
                 "coordinates": points
@@ -237,16 +245,16 @@ async fn flush_gps_buffer(pings_raw: Vec<String>, user_id: Uuid, state: &AppStat
     }
 
     for ping in pings {
-        let _ = sqlx::query!(
+        let _ = sqlx::query(
             "INSERT INTO guardian_location_pings (user_id, session_id, pinged_at, lat, lng, accuracy_m) \
              VALUES ($1, $2, $3, $4, $5, $6)",
-            user_id,
-            ping.session_id,
-            ping.timestamp,
-            ping.lat,
-            ping.lng,
-            ping.accuracy_m.map(|a| a as f64)
         )
+        .bind(user_id)
+        .bind(ping.session_id)
+        .bind(ping.timestamp)
+        .bind(ping.lat)
+        .bind(ping.lng)
+        .bind(ping.accuracy_m.map(|a| a as f64))
         .execute(&state.pg)
         .await;
     }

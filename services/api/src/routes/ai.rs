@@ -1,5 +1,5 @@
 use actix_web::{post, web, HttpResponse};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use crate::db::AppState;
 

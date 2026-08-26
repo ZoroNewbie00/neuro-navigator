@@ -94,7 +94,7 @@ async fn check_favourite_alerts(
     redis: &redis::aio::ConnectionManager,
     neo4j: &neo4rs::Graph,
     http: &reqwest::Client,
-    producer: &FutureProducer,
+    _producer: &FutureProducer,
 ) {
     use futures::TryStreamExt;
 
@@ -140,7 +140,9 @@ async fn check_favourite_alerts(
                         "📍 One of your starred places — {} — was just reported as {} and scoring {}/100. You may want to plan ahead.",
                         event.location_name, event.crowd_level, event.sensory_score
                     );
-                    whatsapp::send(http, &phone, &msg).await;
+                    if let Err(e) = whatsapp::send(http, &phone, &msg).await {
+                        tracing::warn!("favourite alert whatsapp send failed: {}", e);
+                    }
                 }
             }
         }

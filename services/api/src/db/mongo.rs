@@ -1,5 +1,5 @@
 use mongodb::{Client, Collection, Database};
-use mongodb::bson::{doc, Document};
+use mongodb::bson::Document;
 
 pub struct MongoDb {
     pub client: Client,

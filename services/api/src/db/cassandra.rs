@@ -1,7 +1,7 @@
 use scylla::Session;
 use std::sync::Arc;
 use uuid::Uuid;
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 
 use crate::models::SensoryReport;
 

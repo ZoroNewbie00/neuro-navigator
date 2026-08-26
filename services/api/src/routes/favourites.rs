@@ -3,7 +3,6 @@ use chrono::Utc;
 use mongodb::bson::doc;
 use futures::TryStreamExt;
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 
 use crate::db::AppState;
 use crate::middleware::auth::AuthUser;

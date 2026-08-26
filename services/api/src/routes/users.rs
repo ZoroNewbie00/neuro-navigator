@@ -1,6 +1,6 @@
 use actix_web::{get, post, web, HttpResponse};
 use mongodb::bson::doc;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use crate::db::AppState;
 use crate::middleware::auth::AuthUser;

@@ -56,7 +56,7 @@ impl RedisDb {
             .arg(key)
             .arg(score)
             .arg(member)
-            .query_async(&mut self.conn)
+            .query_async::<()>(&mut self.conn)
             .await?;
         self.conn.expire(key, ttl_secs as i64).await
     }
