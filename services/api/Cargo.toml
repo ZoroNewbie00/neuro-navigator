@@ -23,7 +23,7 @@ rdkafka = { version = "0.36", features = ["cmake-build"] }
 # databases
 scylla = "0.13"
 mongodb = "2.8"
-redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
+redis = { version = "0.24", features = ["tokio-comp", "connection-manager", "tokio-rustls-comp"] }
 sqlx = { version = "0.7", features = ["postgres", "uuid", "chrono", "runtime-tokio-rustls"] }
 neo4rs = "0.7"
 
